@@ -31,5 +31,27 @@
       "provider_token": 0,
       "shell_stdin": 0
     }
+  },
+  "summary": {
+    "intent": "Prepare and validate the EcoMind demo by ingesting documentation and telemetry, testing demo questions and a correction loop, and comparing telemetry formats. Also publish the project and document decisions and security findings.",
+    "outcome": "Both datasets finished ingesting, the server was restarted and configured for JSON answers with Gemini 3.5 Flash, and demo questions and a correction loop were run. The telemetry-format experiment and Snyk scans completed; a comparison script and DECISIONS.md were created, and the project was pushed to a private GitHub repository.",
+    "learnings": {
+      "repo": [
+        "The project uses Cognee to ingest documentation and telemetry datasets.",
+        "The EcoMind server exposes a graph endpoint and needed unsupported parameters removed, retries added, and JSON mode configured for the demo."
+      ],
+      "code": [],
+      "workflow": [
+        "Confirm background ingestion has completed for each dataset before starting the server and testing queries.",
+        "Compare raw CSV telemetry with sentence-formatted telemetry experimentally, then record the decision."
+      ]
+    },
+    "friction": [
+      "The first demo query hit server errors; resolving them required checking the server error output, removing unsupported parameters, adding retries, and restarting the server.",
+      "The transcript does not include the experiment results or the details of the Snyk findings."
+    ],
+    "open_items": [
+      "Review and decide whether to remediate the Snyk findings; the transcript shows findings were summarized but not fixes applied."
+    ]
   }
 }
