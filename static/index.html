@@ -90,11 +90,11 @@ async function teach(){
   await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t.value})});
   p.textContent = 'Learned. Start a new session and ask again.'; t.value=''; loadGraph();
 }
-const palette = {Facility:'#4cc38a', Server:'#5aa9e6', Incident:'#e86b5a', Experiment:'#c78bea', Decision:'#e8b04b', Person:'#f0d27a', CoolingConfiguration:'#61d4d4'};
+const palette = {facility:'#4cc38a', server:'#5aa9e6', incident:'#e86b5a', experiment:'#c78bea', decision:'#e8b04b', person:'#f0d27a', configuration:'#61d4d4', coolingconfiguration:'#61d4d4', row:'#9fb3a8', cluster:'#7fa3c9', location:'#a6d38b', metric:'#d9a066', document:'#b0a0d0', correction:'#ff8f6b', ticket:'#ffd166'};
 async function loadGraph(){
   const g = await fetch('/api/graph').then(r=>r.json()).catch(()=>({nodes:[],edges:[]}));
   document.getElementById('gstat').textContent = ' '+g.nodes.length+' entities · '+g.edges.length+' relations';
-  const nodes = g.nodes.map(n=>({id:n.id,label:n.label,title:n.type+(n.ontology_valid?' (ontology)':''),color:palette[n.type]||(n.ontology_valid?'#4cc38a':'#6b7f74'),font:{color:'#e6efe9',size:12},shape:'dot',size:n.ontology_valid?12:8}));
+  const nodes = g.nodes.map(n=>({id:n.id,label:n.label,title:(n.kind||n.type)+(n.ontology_valid?' (ontology)':''),color:palette[(n.kind||'').toLowerCase()]||(n.ontology_valid?'#4cc38a':'#6b7f74'),font:{color:'#e6efe9',size:12},shape:'dot',size:n.ontology_valid?12:8}));
   const edges = g.edges.map(e=>({from:e.from,to:e.to,label:e.label,font:{color:'#8fa69a',size:9,strokeWidth:0},color:'#33463b',arrows:'to'}));
   new vis.Network(document.getElementById('graph'),{nodes,edges},{physics:{stabilization:{iterations:150}},interaction:{hover:true}});
 }

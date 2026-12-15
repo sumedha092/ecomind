@@ -3,3 +3,6 @@ fastapi
 uvicorn
 python-dotenv
 fastembed
+# Security pins from Snyk scan (transitive deps of cognee/fastembed)
+gunicorn>=27.0.0
+loguru>=0.8.0

@@ -92,12 +92,18 @@ async def graph_snapshot(max_nodes: int = 250) -> dict:
                               "ontology_valid": props.get("ontology_valid", False)}
         if len(keep) >= max_nodes:
             break
-    out_edges = [
-        {"from": str(s), "to": str(t), "label": rel}
-        for s, t, rel, _ in edges
-        if str(s) in keep and str(t) in keep
-    ]
-    return {"nodes": list(keep.values()), "edges": out_edges}
+    # Fold "is_a" edges into a node's kind (Facility, Server, Incident...) so the UI can colour by ontology class.
+    out_edges = []
+    for s, t, rel, _ in edges:
+        s, t = str(s), str(t)
+        if s not in keep or t not in keep:
+            continue
+        if rel == "is_a" and keep[t]["type"] == "EntityType":
+            keep[s]["kind"] = keep[t]["label"]
+            continue
+        out_edges.append({"from": s, "to": t, "label": rel})
+    nodes = [n for n in keep.values() if n["type"] != "EntityType"]
+    return {"nodes": nodes, "edges": out_edges}
 
 
 async def reset():
