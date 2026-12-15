@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EcoMind · DataCore memory agent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<style>
+  :root { --bg:#0f1512; --panel:#16201b; --line:#26352d; --text:#e6efe9; --muted:#8fa69a; --accent:#4cc38a; --warn:#e8b04b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, system-ui, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; } header span { color:var(--muted); }
+  .badge { margin-left:auto; font-size:12px; color:var(--accent); border:1px solid var(--accent); border-radius:99px; padding:2px 10px; }
+  main { display:grid; grid-template-columns: 1.1fr 1fr; gap:16px; padding:16px 20px; height:calc(100vh - 58px); }
+  .col { display:flex; flex-direction:column; gap:12px; min-height:0; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  #chat { flex:1; overflow:auto; }
+  .msg { margin:8px 0; } .msg.user { color:var(--accent); font-weight:600; }
+  .msg.bot p { margin:6px 0; }
+  .sources { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .src { font-size:12px; background:#1f2e26; border:1px solid var(--line); border-radius:6px; padding:1px 8px; color:var(--muted); }
+  form { display:flex; gap:8px; } input, textarea { flex:1; background:#0c110e; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:10px; font:inherit; }
+  button { background:var(--accent); color:#04130b; border:0; border-radius:8px; padding:0 14px; font-weight:600; cursor:pointer; }
+  button.ghost { background:transparent; color:var(--muted); border:1px solid var(--line); }
+  #graph { flex:1; min-height:260px; padding:0; }
+  .rec h3 { margin:0 0 4px; font-size:13px; color:var(--warn); text-transform:uppercase; letter-spacing:.05em; }
+  .rec .t { font-weight:600; } .ticket { margin-top:8px; font-size:13px; color:var(--accent); }
+  details { color:var(--muted); font-size:12px; } details pre { white-space:pre-wrap; max-height:180px; overflow:auto; }
+  .row { display:flex; gap:8px; align-items:center; } .muted { color:var(--muted); font-size:12px; }
+  .chips button { background:#1f2e26; color:var(--text); border:1px solid var(--line); padding:4px 10px; font-weight:400; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌱 EcoMind</h1><span>DataCore's data-center memory agent</span>
+  <span class="badge" id="sess">new session</span>
+  <button class="ghost" onclick="newSession()">New session</button>
+</header>
+<main>
+  <section class="col">
+    <div class="panel" id="chat"><div class="muted">Ask about water, energy, cooling or servers across DC-01 Phoenix, DC-02 Oregon and DC-03 Texas. EcoMind answers from its Cognee memory.</div></div>
+    <div class="row chips">
+      <button onclick="ask(this.textContent)">Why did DC-01's water use jump in July, and is it fixed?</button>
+      <button onclick="ask(this.textContent)">Which servers are wasting energy, and what should we do about them?</button>
+      <button onclick="ask(this.textContent)">What's our cooling plan for next July's heat wave?</button>
+    </div>
+    <form onsubmit="event.preventDefault(); ask(q.value); q.value='';">
+      <input id="q" placeholder="Ask EcoMind…" autocomplete="off"><button>Ask</button>
+    </form>
+    <form onsubmit="event.preventDefault(); teach();">
+      <input id="fb" placeholder="Teach EcoMind a correction (e.g. Update from Maya Chen: …)"><button class="ghost">Teach</button>
+    </form>
+  </section>
+  <section class="col">
+    <div class="panel rec" id="rec"><h3>Recommendation</h3><div class="muted">Ask a question to get a recommendation.</div></div>
+    <div class="panel" style="padding:8px 10px"><div class="row"><b>Knowledge graph</b><span class="muted" id="gstat"></span><button class="ghost" style="margin-left:auto" onclick="loadGraph()">Refresh</button></div></div>
+    <div class="panel" id="graph"></div>
+    <div class="panel"><b>Memory behind the last answer</b><details id="mem"><summary>show recalled context</summary><pre></pre></details></div>
+  </section>
+</main>
+<script>
+let session = null;
+const chat = document.getElementById('chat');
+function newSession(){ session = null; chat.innerHTML='<div class="muted">Fresh session. Nothing in this chat window, so anything EcoMind knows comes from Cognee memory.</div>'; document.getElementById('sess').textContent='new session'; }
+function add(cls, html){ const d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=html; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d; }
+async function ask(text){
+  if(!text.trim()) return;
+  add('user', text.replace(/</g,'&lt;'));
+  const pending = add('bot muted', 'Recalling from memory…');
+  try {
+    const r = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:text, session_id:session})}).then(r=>r.json());
+    session = r.session_id; document.getElementById('sess').textContent='session '+session.slice(0,8);
+    pending.className='msg bot';
+    pending.innerHTML = marked.parse(r.answer||'') + '<div class="sources">'+(r.sources||[]).map(s=>'<span class="src">📄 '+s+'</span>').join('')+'</div>';
+    const rec = document.getElementById('rec');
+    if(r.recommendation){
+      rec.innerHTML = '<h3>Recommendation</h3><div class="t">'+r.recommendation.title+'</div><div>'+r.recommendation.action+'</div><div class="muted">'+r.recommendation.why+'</div>'
+        + (r.ticket ? '<div class="ticket">✅ Created ticket '+r.ticket.id+' with '+r.ticket.sources.length+' sources attached</div>' : '');
+    }
+    document.querySelector('#mem pre').textContent = r.memory.graph_context + '\n\n--- recall ---\n' + JSON.stringify(r.memory.recall, null, 1);
+    loadGraph();
+  } catch(e){ pending.textContent = 'Error: '+e; }
+}
+async function teach(){
+  const t = document.getElementById('fb'); if(!t.value.trim()) return;
+  add('user', '📝 '+t.value.replace(/</g,'&lt;'));
+  const p = add('bot muted','Storing correction in Cognee and improving the graph…');
+  await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t.value})});
+  p.textContent = 'Learned. Start a new session and ask again.'; t.value=''; loadGraph();
+}
+const palette = {Facility:'#4cc38a', Server:'#5aa9e6', Incident:'#e86b5a', Experiment:'#c78bea', Decision:'#e8b04b', Person:'#f0d27a', CoolingConfiguration:'#61d4d4'};
+async function loadGraph(){
+  const g = await fetch('/api/graph').then(r=>r.json()).catch(()=>({nodes:[],edges:[]}));
+  document.getElementById('gstat').textContent = ' '+g.nodes.length+' entities · '+g.edges.length+' relations';
+  const nodes = g.nodes.map(n=>({id:n.id,label:n.label,title:n.type+(n.ontology_valid?' (ontology)':''),color:palette[n.type]||(n.ontology_valid?'#4cc38a':'#6b7f74'),font:{color:'#e6efe9',size:12},shape:'dot',size:n.ontology_valid?12:8}));
+  const edges = g.edges.map(e=>({from:e.from,to:e.to,label:e.label,font:{color:'#8fa69a',size:9,strokeWidth:0},color:'#33463b',arrows:'to'}));
+  new vis.Network(document.getElementById('graph'),{nodes,edges},{physics:{stabilization:{iterations:150}},interaction:{hover:true}});
+}
+loadGraph();
+</script>
+</body>
+</html>

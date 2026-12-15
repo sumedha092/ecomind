@@ -1,0 +1,95 @@
+"""EcoMind agent: recalls from Cognee, checks live telemetry, answers, and can act (create tickets)."""
+import json
+import os
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+import litellm
+
+from app import memory, telemetry
+
+TICKETS = Path(__file__).resolve().parent.parent / "storage" / "tickets.json"
+
+SYSTEM = """You are EcoMind, the sustainability memory agent for DataCore's data centers
+(DC-01 Phoenix water-cooled AI, DC-02 Oregon air-cooled storage, DC-03 Texas hybrid).
+Answer ONLY from the MEMORY (recalled from the Cognee knowledge graph) and the LIVE TELEMETRY below.
+If memory does not contain the answer, say you don't remember it. Corrections from engineers override older guidance.
+Name the source documents you used (e.g. INC-2041, EXP-017, DEC-031, Q3 Energy Report, Q3 Water Report,
+Correction from <name>, Ticket ECO-xxx, Entire checkpoint <id>).
+Return JSON: {"answer": str (markdown, concise), "sources": [str],
+ "recommendation": {"title": str, "action": str, "why": str} or null,
+ "create_ticket": bool (true only if the user asks what to do about a concrete problem and an action is clear)}"""
+
+
+def _model() -> str:
+    provider = os.getenv("LLM_PROVIDER", "openai")
+    model = os.getenv("LLM_MODEL", "gpt-4o-mini")
+    return model if provider == "openai" or "/" in model else f"{provider}/{model}"
+
+
+def list_tickets() -> list[dict]:
+    return json.loads(TICKETS.read_text()) if TICKETS.exists() else []
+
+
+async def create_ticket(rec: dict, sources: list[str]) -> dict:
+    tickets = list_tickets()
+    t = {
+        "id": f"ECO-{100 + len(tickets) + 1}",
+        "title": rec.get("title", "EcoMind recommendation"),
+        "action": rec.get("action", ""),
+        "why": rec.get("why", ""),
+        "sources": sources,
+        "created": datetime.now().isoformat(timespec="minutes"),
+        "status": "open",
+    }
+    tickets.append(t)
+    TICKETS.parent.mkdir(exist_ok=True)
+    TICKETS.write_text(json.dumps(tickets, indent=2))
+    # Outcomes go back into memory, so the next session knows the ticket exists.
+    await memory.remember(
+        f"Ticket {t['id']} was opened by EcoMind on {t['created']}: {t['title']}. Action: {t['action']}. "
+        f"Reason: {t['why']}. Based on: {', '.join(sources)}.",
+        "outcomes",
+    )
+    return t
+
+
+async def ask(question: str, session_id: str | None = None) -> dict:
+    session_id = session_id or str(uuid.uuid4())
+    context = await memory.search_context(question)
+    recalled = await memory.recall(question, session_id=session_id)
+    recall_text = "\n".join(
+        str(r.get("text") or r.get("content") or r.get("answer") or "") for r in recalled
+    )
+    live = {
+        "idle_servers_under_25pct": telemetry.idle_servers(),
+        "facility_months": telemetry.facility_overview(),
+    }
+    msg = (
+        f"MEMORY (Cognee graph context):\n{context}\n\nMEMORY (Cognee recall):\n{recall_text}\n\n"
+        f"LIVE TELEMETRY (SQLite):\n{json.dumps(live)}\n\nQUESTION: {question}"
+    )
+    resp = await litellm.acompletion(
+        model=_model(),
+        api_key=os.getenv("LLM_API_KEY"),
+        messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": msg}],
+        response_format={"type": "json_object"} if _model().startswith("gpt") else None,
+        temperature=0.2,
+    )
+    raw = resp.choices[0].message.content
+    try:
+        out = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
+    except Exception:
+        out = {"answer": raw, "sources": [], "recommendation": None, "create_ticket": False}
+    ticket = None
+    if out.get("create_ticket") and out.get("recommendation"):
+        ticket = await create_ticket(out["recommendation"], out.get("sources", []))
+    return {
+        "session_id": session_id,
+        "answer": out.get("answer", ""),
+        "sources": out.get("sources", []),
+        "recommendation": out.get("recommendation"),
+        "ticket": ticket,
+        "memory": {"graph_context": context[:4000], "recall": recalled[:8]},
+    }

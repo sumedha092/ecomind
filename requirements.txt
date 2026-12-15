@@ -1,0 +1,5 @@
+cognee==1.6.13
+fastapi
+uvicorn
+python-dotenv
+fastembed

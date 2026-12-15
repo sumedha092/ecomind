@@ -1,0 +1,37 @@
+month,facility,location,server_id,cluster,row,workload,cooling_config,avg_ambient_max_c,avg_utilization_pct,it_energy_kwh,water_allocation_l_illustrative
+2026-07,DC-01,Phoenix,phx-ai-301,PHX-AI-C3,Row C,AI training,Config A,43.5,86,4387,8335
+2026-07,DC-01,Phoenix,phx-ai-302,PHX-AI-C3,Row C,AI training,Config A,43.5,91,4521,8590
+2026-07,DC-01,Phoenix,phx-ai-303,PHX-AI-C3,Row D,AI inference,Config A,43.5,78,4172,7927
+2026-07,DC-01,Phoenix,phx-ai-304,PHX-AI-C3,Row C,Batch inference,Config A,43.5,18,2565,4874
+2026-07,DC-01,Phoenix,phx-ai-305,PHX-AI-C3,Row C,Batch inference,Config A,43.5,12,2405,4570
+2026-07,DC-01,Phoenix,phx-ai-306,PHX-AI-C3,Row D,AI inference,Config A,43.5,71,3985,7572
+2026-07,DC-02,Oregon,ore-stg-101,ORE-STG-A,Row A,Cloud storage,Air economizer,27.1,52,902,135
+2026-07,DC-02,Oregon,ore-stg-102,ORE-STG-A,Row A,Cloud storage,Air economizer,27.1,47,879,132
+2026-07,DC-02,Oregon,ore-stg-103,ORE-STG-A,Row B,Backup,Air economizer,27.1,41,853,128
+2026-07,DC-03,Texas,tx-gen-201,TX-GEN-B,Row 2,General compute,Hybrid standard,36.8,64,875,744
+2026-07,DC-03,Texas,tx-gen-202,TX-GEN-B,Row 2,General compute,Hybrid standard,36.8,35,681,579
+2026-07,DC-03,Texas,tx-gen-203,TX-GEN-B,Row 3,General compute,Hybrid standard,36.8,72,929,790
+2026-08,DC-01,Phoenix,phx-ai-301,PHX-AI-C3,Row C,AI training,Config A,41.2,84,4333,7453
+2026-08,DC-01,Phoenix,phx-ai-302,PHX-AI-C3,Row C,AI training,Config A,41.2,89,4467,7683
+2026-08,DC-01,Phoenix,phx-ai-303,PHX-AI-C3,Row D,AI inference,Config A,41.2,80,4226,7269
+2026-08,DC-01,Phoenix,phx-ai-304,PHX-AI-C3,Row C,Batch inference,Config A,41.2,16,2512,4321
+2026-08,DC-01,Phoenix,phx-ai-305,PHX-AI-C3,Row C,Batch inference,Config A,41.2,14,2458,4228
+2026-08,DC-01,Phoenix,phx-ai-306,PHX-AI-C3,Row D,AI inference,Config A,41.2,74,4065,6992
+2026-08,DC-02,Oregon,ore-stg-101,ORE-STG-A,Row A,Cloud storage,Air economizer,26.4,55,915,128
+2026-08,DC-02,Oregon,ore-stg-102,ORE-STG-A,Row A,Cloud storage,Air economizer,26.4,50,893,125
+2026-08,DC-02,Oregon,ore-stg-103,ORE-STG-A,Row B,Backup,Air economizer,26.4,40,848,119
+2026-08,DC-03,Texas,tx-gen-201,TX-GEN-B,Row 2,General compute,Hybrid standard,37.2,66,888,710
+2026-08,DC-03,Texas,tx-gen-202,TX-GEN-B,Row 2,General compute,Hybrid standard,37.2,33,667,534
+2026-08,DC-03,Texas,tx-gen-203,TX-GEN-B,Row 3,General compute,Hybrid standard,37.2,75,949,759
+2026-09,DC-01,Phoenix,phx-ai-301,PHX-AI-C3,Row C,AI training,Config B,37.8,88,4297,5500
+2026-09,DC-01,Phoenix,phx-ai-302,PHX-AI-C3,Row C,AI training,Config B,37.8,90,4349,5567
+2026-09,DC-01,Phoenix,phx-ai-303,PHX-AI-C3,Row D,AI inference,Config B,37.8,76,3986,5102
+2026-09,DC-01,Phoenix,phx-ai-304,PHX-AI-C3,Row C,Batch inference,Config B,37.8,17,2457,3145
+2026-09,DC-01,Phoenix,phx-ai-305,PHX-AI-C3,Row C,Batch inference,Config B,37.8,11,2301,2945
+2026-09,DC-01,Phoenix,phx-ai-306,PHX-AI-C3,Row D,AI inference,Config B,37.8,69,3804,4869
+2026-09,DC-02,Oregon,ore-stg-101,ORE-STG-A,Row A,Cloud storage,Air economizer,22.9,49,860,86
+2026-09,DC-02,Oregon,ore-stg-102,ORE-STG-A,Row A,Cloud storage,Air economizer,22.9,46,847,85
+2026-09,DC-02,Oregon,ore-stg-103,ORE-STG-A,Row B,Backup,Air economizer,22.9,44,838,84
+2026-09,DC-03,Texas,tx-gen-201,TX-GEN-B,Row 2,General compute,Hybrid standard,33.5,61,827,513
+2026-09,DC-03,Texas,tx-gen-202,TX-GEN-B,Row 2,General compute,Hybrid standard,33.5,36,665,412
+2026-09,DC-03,Texas,tx-gen-203,TX-GEN-B,Row 3,General compute,Hybrid standard,33.5,70,886,549
