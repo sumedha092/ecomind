@@ -7,6 +7,8 @@ from pathlib import Path
 
 import litellm
 
+litellm.drop_params = True
+
 from app import memory, telemetry
 
 TICKETS = Path(__file__).resolve().parent.parent / "storage" / "tickets.json"
@@ -15,7 +17,7 @@ SYSTEM = """You are EcoMind, the sustainability memory agent for DataCore's data
 (DC-01 Phoenix water-cooled AI, DC-02 Oregon air-cooled storage, DC-03 Texas hybrid).
 Answer ONLY from the MEMORY (recalled from the Cognee knowledge graph) and the LIVE TELEMETRY below.
 If memory does not contain the answer, say you don't remember it. Corrections from engineers override older guidance.
-Name the source documents you used (e.g. INC-2041, EXP-017, DEC-031, Q3 Energy Report, Q3 Water Report,
+Quote the key numbers (WUE, kWh, %, dates, temperatures) and owners. Name the source documents you used (e.g. INC-2041, EXP-017, DEC-031, Q3 Energy Report, Q3 Water Report,
 Correction from <name>, Ticket ECO-xxx, Entire checkpoint <id>).
 Return JSON: {"answer": str (markdown, concise), "sources": [str],
  "recommendation": {"title": str, "action": str, "why": str} or null,
@@ -24,7 +26,7 @@ Return JSON: {"answer": str (markdown, concise), "sources": [str],
 
 def _model() -> str:
     provider = os.getenv("LLM_PROVIDER", "openai")
-    model = os.getenv("LLM_MODEL", "gpt-4o-mini")
+    model = os.getenv("AGENT_MODEL") or os.getenv("LLM_MODEL", "gpt-4o-mini")
     return model if provider == "openai" or "/" in model else f"{provider}/{model}"
 
 
@@ -74,8 +76,8 @@ async def ask(question: str, session_id: str | None = None) -> dict:
         model=_model(),
         api_key=os.getenv("LLM_API_KEY"),
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": msg}],
-        response_format={"type": "json_object"} if _model().startswith("gpt") else None,
-        temperature=0.2,
+        response_format={"type": "json_object"},
+        num_retries=4,
     )
     raw = resp.choices[0].message.content
     try:
