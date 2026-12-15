@@ -94,9 +94,9 @@ const palette = {facility:'#4cc38a', server:'#5aa9e6', incident:'#e86b5a', exper
 async function loadGraph(){
   const g = await fetch('/api/graph').then(r=>r.json()).catch(()=>({nodes:[],edges:[]}));
   document.getElementById('gstat').textContent = ' '+g.nodes.length+' entities · '+g.edges.length+' relations';
-  const nodes = g.nodes.map(n=>({id:n.id,label:n.label,title:(n.kind||n.type)+(n.ontology_valid?' (ontology)':''),color:palette[(n.kind||'').toLowerCase()]||(n.ontology_valid?'#4cc38a':'#6b7f74'),font:{color:'#e6efe9',size:12},shape:'dot',size:n.ontology_valid?12:8}));
+  const nodes = g.nodes.map(n=>({id:n.id,label:n.label,title:(n.kind||n.type)+(n.ontology_valid?' (ontology)':''),color:palette[(n.kind||'').toLowerCase()]||(n.ontology_valid?'#4cc38a':'#6b7f74'),font:{color:'#e6efe9',size:16,strokeWidth:3,strokeColor:'#0f1512'},shape:'dot',size:n.ontology_valid?14:10}));
   const edges = g.edges.map(e=>({from:e.from,to:e.to,label:e.label,font:{color:'#8fa69a',size:9,strokeWidth:0},color:'#33463b',arrows:'to'}));
-  new vis.Network(document.getElementById('graph'),{nodes,edges},{physics:{stabilization:{iterations:150}},interaction:{hover:true}});
+  new vis.Network(document.getElementById('graph'),{nodes,edges},{physics:{stabilization:{iterations:200},barnesHut:{springLength:120}},interaction:{hover:true},nodes:{scaling:{label:{enabled:true,min:12,max:20,drawThreshold:4}}}});
 }
 loadGraph();
 </script>
