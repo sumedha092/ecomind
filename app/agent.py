@@ -38,6 +38,31 @@ def _model() -> str:
     return model if provider == "openai" or "/" in model else f"{provider}/{model}"
 
 
+def _candidates() -> list[dict]:
+    """Primary model, then Gemini siblings, then AIsa (qwen-flash, free credits) if AISA_API_KEY is set."""
+    gem_key = os.getenv("LLM_API_KEY")
+    out = [{"model": _model(), "api_key": gem_key}]
+    for m in os.getenv("AGENT_FALLBACKS", "gemini/gemini-3.1-flash-lite,gemini/gemini-flash-lite-latest").split(","):
+        if m:
+            out.append({"model": m, "api_key": gem_key})
+    if os.getenv("AISA_API_KEY"):
+        out.append({"model": "openai/" + os.getenv("AISA_MODEL", "qwen-flash"),
+                    "api_key": os.getenv("AISA_API_KEY"), "api_base": "https://api.aisa.one/v1"})
+    return out
+
+
+async def _complete(messages: list[dict]):
+    last = None
+    for c in _candidates():
+        try:
+            return await litellm.acompletion(messages=messages, response_format={"type": "json_object"},
+                                             num_retries=1, timeout=60, **c)
+        except Exception as e:  # 503 "high demand", 429 quota, timeouts: try the next model
+            print(f"model {c['model']} failed: {type(e).__name__}")
+            last = e
+    raise last
+
+
 def list_tickets() -> list[dict]:
     return json.loads(TICKETS.read_text()) if TICKETS.exists() else []
 
@@ -88,18 +113,7 @@ async def ask(question: str, session_id: str | None = None) -> dict:
         f"MEMORY (Cognee graph context):\n{context}\n\nMEMORY (Cognee recall):\n{recall_text}\n\n"
         f"LIVE TELEMETRY (SQLite):\n{json.dumps(live)}\n\nQUESTION: {question}"
     )
-    resp = await litellm.acompletion(
-        model=_model(),
-        api_key=os.getenv("LLM_API_KEY"),
-        messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": msg}],
-        response_format={"type": "json_object"},
-        num_retries=3,
-        # Gemini's free tier sometimes answers 503 "high demand": fall back to sibling models.
-        fallbacks=[m for m in os.getenv(
-            "AGENT_FALLBACKS",
-            "gemini/gemini-3.1-flash-lite,gemini/gemini-flash-lite-latest,gemini/gemini-3-flash-preview",
-        ).split(",") if m],
-    )
+    resp = await _complete([{"role": "system", "content": SYSTEM}, {"role": "user", "content": msg}])
     raw = resp.choices[0].message.content
     try:
         out = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
