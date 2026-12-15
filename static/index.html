@@ -40,7 +40,7 @@
 <body>
 <header>
   <h1>🌱 EcoMind</h1><span>DataCore's data-center memory agent</span>
-  <span class="badge" id="sess">new session</span>
+  <span class="muted" id="sess" style="margin-left:auto"></span>
   <button class="ghost" onclick="newSession()">New session</button>
 </header>
 <main>
@@ -70,15 +70,17 @@
 <script>
 let session = null;
 const chat = document.getElementById('chat');
-function newSession(){ session = null; chat.innerHTML='<div class="muted">Fresh session. Nothing in this chat window, so anything EcoMind knows comes from Cognee memory.</div>'; document.getElementById('sess').textContent='new session'; }
+function newSession(){ session = null; chat.innerHTML='<div class="muted">Fresh session. Nothing in this chat window, so anything EcoMind knows comes from Cognee memory.</div>'; document.getElementById('sess').textContent=''; }
 function add(cls, html){ const d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=html; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d; }
 async function ask(text){
   if(!text.trim()) return;
   add('user', text.replace(/</g,'&lt;'));
   const pending = add('bot muted', 'Recalling from memory…');
   try {
-    const r = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:text, session_id:session})}).then(r=>r.json());
-    session = r.session_id; document.getElementById('sess').textContent='session '+session.slice(0,8);
+    const resp = await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:text, session_id:session})});
+    if(!resp.ok) throw new Error('server');
+    const r = await resp.json();
+    session = r.session_id; document.getElementById('sess').textContent='Session '+session.slice(0,8);
     pending.className='msg bot';
     pending.innerHTML = marked.parse(r.answer||'') + '<div class="sources">'+(r.sources||[]).map(s=>'<span class="src">📄 '+s+'</span>').join('')+'</div>';
     const rec = document.getElementById('rec');
@@ -92,7 +94,7 @@ async function ask(text){
     document.getElementById('unklist').innerHTML = (r.out_of_range?'<div class="redflag">⚠ This question goes beyond what has been tested. Treat the answer as unproven.</div>':'') + '<ul style="margin:4px 0 0 16px;padding:0">'+uk.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
     document.querySelector('#mem pre').textContent = r.memory.graph_context + '\n\n--- recall ---\n' + JSON.stringify(r.memory.recall, null, 1);
     loadGraph();
-  } catch(e){ pending.textContent = 'Error: '+e; }
+  } catch(e){ pending.className='msg bot muted'; pending.textContent = '⏳ EcoMind\'s memory is busy or rebuilding. Give it a minute and ask again.'; }
 }
 async function teach(){
   const t = document.getElementById('fb'); if(!t.value.trim()) return;
