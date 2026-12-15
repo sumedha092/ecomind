@@ -1,4 +1,5 @@
 """EcoMind agent: recalls from Cognee, checks live telemetry, answers, and can act (create tickets)."""
+import asyncio
 import json
 import os
 import uuid
@@ -56,12 +57,20 @@ async def create_ticket(rec: dict, sources: list[str]) -> dict:
     TICKETS.parent.mkdir(exist_ok=True)
     TICKETS.write_text(json.dumps(tickets, indent=2))
     # Outcomes go back into memory, so the next session knows the ticket exists.
-    await memory.remember(
-        f"Ticket {t['id']} was opened by EcoMind on {t['created']}: {t['title']}. Action: {t['action']}. "
-        f"Reason: {t['why']}. Based on: {', '.join(sources)}.",
-        "outcomes",
-    )
+    # Runs in the background so the answer is not held up by graph building.
+    asyncio.create_task(_remember_outcome(t, sources))
     return t
+
+
+async def _remember_outcome(t: dict, sources: list[str]):
+    try:
+        await memory.remember(
+            f"Ticket {t['id']} was opened by EcoMind on {t['created']}: {t['title']}. Action: {t['action']}. "
+            f"Reason: {t['why']}. Based on: {', '.join(sources)}.",
+            "outcomes",
+        )
+    except Exception as e:
+        print("could not store ticket outcome:", e)
 
 
 async def ask(question: str, session_id: str | None = None) -> dict:
@@ -84,7 +93,12 @@ async def ask(question: str, session_id: str | None = None) -> dict:
         api_key=os.getenv("LLM_API_KEY"),
         messages=[{"role": "system", "content": SYSTEM}, {"role": "user", "content": msg}],
         response_format={"type": "json_object"},
-        num_retries=4,
+        num_retries=3,
+        # Gemini's free tier sometimes answers 503 "high demand": fall back to sibling models.
+        fallbacks=[m for m in os.getenv(
+            "AGENT_FALLBACKS",
+            "gemini/gemini-3.1-flash-lite,gemini/gemini-flash-lite-latest,gemini/gemini-3-flash-preview",
+        ).split(",") if m],
     )
     raw = resp.choices[0].message.content
     try:

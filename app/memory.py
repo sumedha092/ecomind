@@ -71,10 +71,15 @@ async def search_context(question: str) -> str:
 async def learn_correction(text: str, author: str = "engineer"):
     """Feedback loop: store a correction, then let Cognee improve the graph with it."""
     await remember(f"Correction from {author} (supersedes earlier guidance where they conflict): {text}", "feedback")
-    try:
-        await cognee.improve(dataset="feedback")
-    except Exception as e:  # improve is a bonus; the correction is already stored
-        print("improve failed:", e)
+    import asyncio
+
+    async def _improve():
+        try:
+            await cognee.improve(dataset="feedback")
+        except Exception as e:  # improve is a bonus; the correction is already stored
+            print("improve failed:", e)
+
+    asyncio.create_task(_improve())
 
 
 async def graph_snapshot(max_nodes: int = 250) -> dict:
