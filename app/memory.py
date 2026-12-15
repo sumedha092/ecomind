@@ -61,7 +61,19 @@ async def search_context(question: str) -> str:
     res = await cognee.search(
         question, query_type=cognee.SearchType.GRAPH_COMPLETION, only_context=True, top_k=12
     )
+    # Also pull the original passages (CHUNKS) so numbers are quoted exactly as the documents state them.
+    try:
+        chunks = await cognee.search(question, query_type=cognee.SearchType.CHUNKS, top_k=12)
+    except Exception:
+        chunks = []
     parts = []
+    for r in chunks or []:
+        sr = getattr(r, "search_result", r)
+        items = sr if isinstance(sr, list) else [sr]
+        for it in items:
+            txt = it.get("text") if isinstance(it, dict) else str(it)
+            if txt:
+                parts.append("SOURCE PASSAGE: " + txt)
     for r in res or []:
         sr = getattr(r, "search_result", r)
         parts.append(sr if isinstance(sr, str) else str(sr))
