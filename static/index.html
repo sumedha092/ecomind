@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>EcoMind · DataCore memory agent</title>
+<title>Economos · DataCore memory agent</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 <script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
@@ -39,23 +39,23 @@
 </head>
 <body>
 <header>
-  <h1>🌱 EcoMind</h1><span>DataCore's data-center memory agent</span>
+  <h1>🌱 Economos</h1><span>DataCore's data-center memory agent</span>
   <span class="muted" id="sess" style="margin-left:auto"></span>
   <button class="ghost" onclick="newSession()">New session</button>
 </header>
 <main>
   <section class="col">
-    <div class="panel" id="chat"><div class="muted">Ask about water, energy, cooling or servers across DC-01 Phoenix, DC-02 Oregon and DC-03 Texas. EcoMind answers from its Cognee memory.</div></div>
+    <div class="panel" id="chat"><div class="muted">Ask about water, energy, cooling or servers across DC-01 Phoenix, DC-02 Oregon and DC-03 Texas. Economos answers from its Cognee memory.</div></div>
     <div class="row chips">
       <button onclick="ask(this.textContent)">Why did DC-01's water use jump in July, and is it fixed?</button>
       <button onclick="ask(this.textContent)">Which servers are wasting energy, and what should we do about them?</button>
       <button onclick="ask(this.textContent)">What's our cooling plan for next July's heat wave?</button>
     </div>
     <form onsubmit="event.preventDefault(); ask(q.value); q.value='';">
-      <input id="q" placeholder="Ask EcoMind…" autocomplete="off"><button>Ask</button>
+      <input id="q" placeholder="Ask Economos…" autocomplete="off"><button>Ask</button>
     </form>
     <form onsubmit="event.preventDefault(); teach();">
-      <input id="fb" placeholder="Teach EcoMind a correction (e.g. Update from Maya Chen: …)"><button class="ghost">Teach</button>
+      <input id="fb" placeholder="Teach Economos a correction (e.g. Update from Maya Chen: …)"><button class="ghost">Teach</button>
     </form>
   </section>
   <section class="col">
@@ -70,7 +70,7 @@
 <script>
 let session = null;
 const chat = document.getElementById('chat');
-function newSession(){ session = null; chat.innerHTML='<div class="muted">Fresh session. Nothing in this chat window, so anything EcoMind knows comes from Cognee memory.</div>'; document.getElementById('sess').textContent=''; }
+function newSession(){ session = null; chat.innerHTML='<div class="muted">Fresh session. Nothing in this chat window, so anything Economos knows comes from Cognee memory.</div>'; document.getElementById('sess').textContent=''; }
 function add(cls, html){ const d=document.createElement('div'); d.className='msg '+cls; d.innerHTML=html; chat.appendChild(d); chat.scrollTop=chat.scrollHeight; return d; }
 async function ask(text){
   if(!text.trim()) return;
@@ -94,7 +94,7 @@ async function ask(text){
     document.getElementById('unklist').innerHTML = (r.out_of_range?'<div class="redflag">⚠ This question goes beyond what has been tested. Treat the answer as unproven.</div>':'') + '<ul style="margin:4px 0 0 16px;padding:0">'+uk.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
     document.querySelector('#mem pre').textContent = r.memory.graph_context + '\n\n--- recall ---\n' + JSON.stringify(r.memory.recall, null, 1);
     loadGraph();
-  } catch(e){ pending.className='msg bot muted'; pending.textContent = '⏳ EcoMind\'s memory is busy or rebuilding. Give it a minute and ask again.'; }
+  } catch(e){ pending.className='msg bot muted'; pending.textContent = '⏳ Economos\'s memory is busy or rebuilding. Give it a minute and ask again.'; }
 }
 async function teach(){
   const t = document.getElementById('fb'); if(!t.value.trim()) return;

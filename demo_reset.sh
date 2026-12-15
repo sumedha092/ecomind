@@ -11,4 +11,5 @@ else
 fi
 rm -f storage/tickets.json
 nohup .venv/bin/uvicorn app.server:app --host 127.0.0.1 --port 8000 > storage/server.log 2>&1 &
-sleep 6 && echo "EcoMind is up: http://localhost:8000"
+for i in $(seq 1 60); do curl -s localhost:8000/api/tickets >/dev/null && break; sleep 1; done
+echo "Economos is up: http://localhost:8000"

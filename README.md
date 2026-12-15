@@ -1,6 +1,6 @@
-# EcoMind
+# Economos
 
-A data-center memory agent for DataCore (fictional): DC-01 Phoenix (water-cooled AI), DC-02 Oregon (air-cooled storage), DC-03 Texas (hybrid). EcoMind remembers incidents, reports, experiments, engineering decisions and corrections in a **Cognee** knowledge graph grounded in a DataCore ontology, combines them with live server telemetry, answers with evidence, and acts (opens tickets). Built with Claude Code, tracked by **Entire**.
+A data-center memory agent for DataCore (fictional): DC-01 Phoenix (water-cooled AI), DC-02 Oregon (air-cooled storage), DC-03 Texas (hybrid). Economos remembers incidents, reports, experiments, engineering decisions and corrections in a **Cognee** knowledge graph grounded in a DataCore ontology, combines them with live server telemetry, answers with evidence, and acts (opens tickets). Built with Claude Code, tracked by **Entire**.
 
 ## How it works
 - `data/` five small sources (incident INC-2041, Q3 energy and water reports, experiment EXP-017, decision chat DEC-031) plus server telemetry CSV, all sample data.
@@ -21,6 +21,6 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 ```
 
 ## Entire
-Decision checkpoint `01M9XKR6FK324TMW9FKKEPK59M`: raw CSV rows vs one sentence per server (`DECISIONS.md`). Its excerpt is loaded into Cognee, so EcoMind can answer "Why does EcoMind summarize telemetry before storing it?".
+Decision checkpoint `01M9XKR6FK324TMW9FKKEPK59M`: raw CSV rows vs one sentence per server (`DECISIONS.md`). Its excerpt is loaded into Cognee, so Economos can answer "Why does Economos summarize telemetry before storing it?".
 
 Security: see `SECURITY.md` (Snyk).
