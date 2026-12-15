@@ -28,6 +28,11 @@
   .rec h3 { margin:0 0 4px; font-size:13px; color:var(--warn); text-transform:uppercase; letter-spacing:.05em; }
   .rec .t { font-weight:600; } .ticket { margin-top:8px; font-size:13px; color:var(--accent); }
   details { color:var(--muted); font-size:12px; } details pre { white-space:pre-wrap; max-height:180px; overflow:auto; }
+  .ev { display:flex; gap:8px; align-items:baseline; font-size:13px; margin-top:4px; }
+  .tag { font-size:11px; border-radius:99px; padding:0 8px; border:1px solid; }
+  .tag.measured { color:#4cc38a; } .tag.estimated { color:#e8b04b; } .tag.illustrative { color:#9fb3a8; border-style:dashed; }
+  #unk.flag { border-color:#e86b5a; } .redflag { color:#e86b5a; font-weight:600; margin-top:4px; }
+  #unklist li { font-size:13px; margin-top:2px; }
   .row { display:flex; gap:8px; align-items:center; } .muted { color:var(--muted); font-size:12px; }
   .chips button { background:#1f2e26; color:var(--text); border:1px solid var(--line); padding:4px 10px; font-weight:400; font-size:12px; }
 </style>
@@ -55,6 +60,8 @@
   </section>
   <section class="col">
     <div class="panel rec" id="rec"><h3>Recommendation</h3><div class="muted">Ask a question to get a recommendation.</div></div>
+    <div class="panel" id="evid" style="display:none"><b>Evidence</b><div id="evlist"></div></div>
+    <div class="panel" id="unk" style="display:none"><b>What we don't know</b><div id="unklist"></div></div>
     <div class="panel" style="padding:8px 10px"><div class="row"><b>Knowledge graph</b><span class="muted" id="gstat"></span><button class="ghost" style="margin-left:auto" onclick="loadGraph()">Refresh</button></div></div>
     <div class="panel" id="graph"></div>
     <div class="panel"><b>Memory behind the last answer</b><details id="mem"><summary>show recalled context</summary><pre></pre></details></div>
@@ -79,6 +86,10 @@ async function ask(text){
       rec.innerHTML = '<h3>Recommendation</h3><div class="t">'+r.recommendation.title+'</div><div>'+r.recommendation.action+'</div><div class="muted">'+r.recommendation.why+'</div>'
         + (r.ticket ? '<div class="ticket">✅ Created ticket '+r.ticket.id+' with '+r.ticket.sources.length+' sources attached</div>' : '');
     }
+    const ev=r.evidence||[]; document.getElementById('evid').style.display=ev.length?'':'none';
+    document.getElementById('evlist').innerHTML = ev.map(e=>'<div class="ev"><span class="tag '+(e.tag||'')+'">'+(e.tag||'?')+'</span><span>'+e.value+'</span><span class="muted">· '+e.source+'</span></div>').join('');
+    const uk=r.unknowns||[]; const u=document.getElementById('unk'); u.style.display=(uk.length||r.out_of_range)?'':'none'; u.className='panel'+(r.out_of_range?' flag':'');
+    document.getElementById('unklist').innerHTML = (r.out_of_range?'<div class="redflag">⚠ This question goes beyond what has been tested. Treat the answer as unproven.</div>':'') + '<ul style="margin:4px 0 0 16px;padding:0">'+uk.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
     document.querySelector('#mem pre').textContent = r.memory.graph_context + '\n\n--- recall ---\n' + JSON.stringify(r.memory.recall, null, 1);
     loadGraph();
   } catch(e){ pending.textContent = 'Error: '+e; }

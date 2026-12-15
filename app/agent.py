@@ -21,7 +21,14 @@ Quote the key numbers (WUE, kWh, %, dates, temperatures) and owners. Name the so
 Correction from <name>, Ticket ECO-xxx, Entire checkpoint <id>).
 Return JSON: {"answer": str (markdown, concise), "sources": [str],
  "recommendation": {"title": str, "action": str, "why": str} or null,
- "create_ticket": bool (true only if the user asks what to do about a concrete problem and an action is clear)}"""
+ "create_ticket": bool (true only if the user asks what to do about a concrete problem and an action is clear),
+ "evidence": [{"value": str (a number from your answer, e.g. "WUE 1.90 L/kWh"), "source": str (doc id),
+               "tag": "measured" | "estimated" | "illustrative"}],
+ "unknowns": [str] (what memory says is NOT known or not proven, e.g. untested ranges, weather confounds),
+ "out_of_range": bool (true if the question asks about conditions beyond what was tested, e.g. above 41°C for Configuration B)}
+Tagging rules: metered site figures (WUE, site water, kWh, utilization, temperatures) are "measured"; weather-adjusted
+or projected savings and "about" figures are "estimated"; any per-server water figure is ALWAYS "illustrative"
+(it is IT energy x site WUE, not metered)."""
 
 
 def _model() -> str:
@@ -93,5 +100,8 @@ async def ask(question: str, session_id: str | None = None) -> dict:
         "sources": out.get("sources", []),
         "recommendation": out.get("recommendation"),
         "ticket": ticket,
+        "evidence": out.get("evidence", []),
+        "unknowns": out.get("unknowns", []),
+        "out_of_range": bool(out.get("out_of_range")),
         "memory": {"graph_context": context[:4000], "recall": recalled[:8]},
     }
