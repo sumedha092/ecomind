@@ -125,6 +125,12 @@ async def ask(question: str, session_id: str | None = None) -> dict:
         out = json.loads(raw[raw.find("{"): raw.rfind("}") + 1])
     except Exception:
         out = {"answer": raw, "sources": [], "recommendation": None, "create_ticket": False}
+    # Tidy source names: documents start with markdown headings, so the model sometimes copies "# Title".
+    clean = lambda x: str(x).lstrip("#").strip()  # noqa: E731
+    out["sources"] = [clean(x) for x in out.get("sources", [])]
+    for e in out.get("evidence", []) or []:
+        if isinstance(e, dict) and "source" in e:
+            e["source"] = clean(e["source"])
     ticket = None
     if out.get("create_ticket") and out.get("recommendation"):
         ticket = await create_ticket(out["recommendation"], out.get("sources", []))
