@@ -1,4 +1,4 @@
-# EcoMind design decisions
+# Economos design decisions
 
 ## D1: Summarize telemetry into one sentence per server before storing it in Cognee
 
